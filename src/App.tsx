@@ -47,6 +47,32 @@ type TabType = 'planner' | 'favorites' | 'history' | 'profile' | 'report' | 'men
 
 const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
+const isValidMealType = (type: unknown): type is MealType => {
+  return typeof type === 'string' && mealTypes.includes(type as MealType);
+};
+
+const isValidMeal = (meal: unknown): meal is Meal => {
+  if (typeof meal !== 'object' || meal === null) return false;
+  const m = meal as Record<string, unknown>;
+  return (
+    typeof m.id === 'string' &&
+    isValidMealType(m.type) &&
+    typeof m.name === 'string' &&
+    Array.isArray(m.items) &&
+    typeof m.timestamp === 'number'
+  );
+};
+
+const createDefaultMeals = (): Meal[] => {
+  return mealTypes.map(type => ({
+    id: `meal-${type}-${Date.now()}`,
+    type,
+    name: mealTypeNames[type],
+    items: [],
+    timestamp: Date.now(),
+  }));
+};
+
 const mealTypeNames: Record<MealType, string> = {
   breakfast: '早餐',
   lunch: '午餐',
@@ -81,20 +107,20 @@ function App() {
         try {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length === 3) {
-            return parsed;
+            const validMeals = parsed.filter(isValidMeal);
+            if (validMeals.length === 3) {
+              const types = new Set(validMeals.map(m => m.type));
+              if (types.has('breakfast') && types.has('lunch') && types.has('dinner')) {
+                return validMeals;
+              }
+            }
           }
         } catch (e) {
           console.error('Failed to parse saved meals', e);
         }
       }
     }
-    return mealTypes.map(type => ({
-      id: `meal-${type}-${Date.now()}`,
-      type,
-      name: mealTypeNames[type],
-      items: [],
-      timestamp: Date.now(),
-    }));
+    return createDefaultMeals();
   });
 
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
@@ -755,10 +781,17 @@ function App() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-bounce-in">
             <div className="flex items-center justify-between p-4 border-b border-neutral-100 flex-shrink-0">
-              <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary-500" />
-                添加食材到 {mealTypeNames[activeMealType]}
-              </h3>
+              <div className="flex items-center gap-3">
+                <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-primary-500" />
+                  添加食材到 {mealTypeNames[activeMealType]}
+                </h3>
+                {currentItems.length > 0 && (
+                  <span className="px-2.5 py-0.5 bg-primary-100 text-primary-700 rounded-full text-xs font-medium">
+                    已添加 {currentItems.length} 种
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => setShowAddFoodModal(false)}
                 className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
@@ -800,10 +833,18 @@ function App() {
             <div className="p-4 border-t border-neutral-100 flex-shrink-0">
               <button
                 onClick={() => setShowAddFoodModal(false)}
-                className="w-full py-2.5 rounded-xl text-sm font-medium text-neutral-600
-                  bg-neutral-100 hover:bg-neutral-200 transition-colors"
+                className={`
+                  w-full py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  ${currentItems.length > 0
+                    ? 'bg-gradient-primary text-white shadow-sm hover:shadow-md'
+                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                  }
+                `}
               >
-                完成添加
+                {currentItems.length > 0 
+                  ? `✓ 完成添加 (${currentItems.length} 种)` 
+                  : '完成添加'
+                }
               </button>
             </div>
           </div>
