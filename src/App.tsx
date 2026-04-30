@@ -47,31 +47,137 @@ type TabType = 'planner' | 'favorites' | 'history' | 'profile' | 'report' | 'men
 
 const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
+const isValidMealType = (type: unknown): type is MealType => {
+  return typeof type === 'string' && mealTypes.includes(type as MealType);
+};
+
+const isValidMeal = (meal: unknown): meal is Meal => {
+  if (typeof meal !== 'object' || meal === null) return false;
+  const m = meal as Record<string, unknown>;
+  return (
+    typeof m.id === 'string' &&
+    isValidMealType(m.type) &&
+    typeof m.name === 'string' &&
+    Array.isArray(m.items) &&
+    typeof m.timestamp === 'number'
+  );
+};
+
+const createDefaultMeals = (): Meal[] => {
+  return mealTypes.map(type => ({
+    id: `meal-${type}-${Date.now()}`,
+    type,
+    name: mealTypeNames[type],
+    items: [],
+    timestamp: Date.now(),
+  }));
+};
+
 const mealTypeNames: Record<MealType, string> = {
   breakfast: '早餐',
   lunch: '午餐',
   dinner: '晚餐',
 };
 
+const STORAGE_KEYS = {
+  MEALS: 'diet-planner-meals',
+  SAVED_MEALS: 'diet-planner-saved-meals',
+  DAILY_RECORDS: 'diet-planner-daily-records',
+  USER_PROFILE: 'diet-planner-user-profile',
+  NUTRITION_GOALS: 'diet-planner-nutrition-goals',
+  ACTIVE_MEAL_TYPE: 'diet-planner-active-meal-type',
+};
+
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('planner');
-  const [activeMealType, setActiveMealType] = useState<MealType>('breakfast');
-
-  const [meals, setMeals] = useState<Meal[]>(() => {
-    return mealTypes.map(type => ({
-      id: `meal-${type}-${Date.now()}`,
-      type,
-      name: mealTypeNames[type],
-      items: [],
-      timestamp: Date.now(),
-    }));
+  const [activeMealType, setActiveMealType] = useState<MealType>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE);
+      if (saved && ['breakfast', 'lunch', 'dinner'].includes(saved)) {
+        return saved as MealType;
+      }
+    }
+    return 'breakfast';
   });
 
-  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(defaultNutritionGoals);
-  const [userProfile, setUserProfile] = useState<UserProfile>(defaultUserProfile);
+  const [meals, setMeals] = useState<Meal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.MEALS);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 3) {
+            const validMeals = parsed.filter(isValidMeal);
+            if (validMeals.length === 3) {
+              const types = new Set(validMeals.map(m => m.type));
+              if (types.has('breakfast') && types.has('lunch') && types.has('dinner')) {
+                return validMeals;
+              }
+            }
+          }
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
+    return createDefaultMeals();
+  });
 
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
-  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved user profile', e);
+        }
+      }
+    }
+    return defaultUserProfile;
+  });
+
+  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.NUTRITION_GOALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved nutrition goals', e);
+        }
+      }
+    }
+    return defaultNutritionGoals;
+  });
+
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.SAVED_MEALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
+    return [];
+  });
+
+  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.DAILY_RECORDS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved daily records', e);
+        }
+      }
+    }
+    return [];
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -79,6 +185,30 @@ function App() {
 
   const [showAddFoodModal, setShowAddFoodModal] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<DailyRecord | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MEALS, JSON.stringify(meals));
+  }, [meals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SAVED_MEALS, JSON.stringify(savedMeals));
+  }, [savedMeals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(dailyRecords));
+  }, [dailyRecords]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userProfile));
+  }, [userProfile]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.NUTRITION_GOALS, JSON.stringify(nutritionGoals));
+  }, [nutritionGoals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE, activeMealType);
+  }, [activeMealType]);
 
   const currentMeal = useMemo(() => 
     meals.find(m => m.type === activeMealType), 
@@ -432,10 +562,11 @@ function App() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {recommendedMenus.map((menu) => (
+        {recommendedMenus.map((menu, index) => (
           <RecommendedMenuCard
             key={menu.id}
             menu={menu}
+            menuIndex={index}
             onSelect={handleSelectMenu}
             isSelected={selectedMenu === menu.id}
           />
@@ -650,10 +781,17 @@ function App() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-bounce-in">
             <div className="flex items-center justify-between p-4 border-b border-neutral-100 flex-shrink-0">
-              <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary-500" />
-                添加食材到 {mealTypeNames[activeMealType]}
-              </h3>
+              <div className="flex items-center gap-3">
+                <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-primary-500" />
+                  添加食材到 {mealTypeNames[activeMealType]}
+                </h3>
+                {currentItems.length > 0 && (
+                  <span className="px-2.5 py-0.5 bg-primary-100 text-primary-700 rounded-full text-xs font-medium">
+                    已添加 {currentItems.length} 种
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => setShowAddFoodModal(false)}
                 className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
@@ -695,10 +833,18 @@ function App() {
             <div className="p-4 border-t border-neutral-100 flex-shrink-0">
               <button
                 onClick={() => setShowAddFoodModal(false)}
-                className="w-full py-2.5 rounded-xl text-sm font-medium text-neutral-600
-                  bg-neutral-100 hover:bg-neutral-200 transition-colors"
+                className={`
+                  w-full py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  ${currentItems.length > 0
+                    ? 'bg-gradient-primary text-white shadow-sm hover:shadow-md'
+                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                  }
+                `}
               >
-                完成添加
+                {currentItems.length > 0 
+                  ? `✓ 完成添加 (${currentItems.length} 种)` 
+                  : '完成添加'
+                }
               </button>
             </div>
           </div>
