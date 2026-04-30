@@ -1,4 +1,5 @@
 import { PlateItem } from '@/types';
+import { GradientImage } from './GradientImage';
 import { X, Minus, Plus, GripVertical } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -68,16 +69,11 @@ export const PlateItemCard: React.FC<PlateItemCardProps> = ({
         <GripVertical className="w-5 h-5" />
       </div>
 
-      <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
-        <img
-          src={item.foodItem.image}
-          alt={item.foodItem.name}
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
+      <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+        <GradientImage category={item.foodItem.category} size="lg" />
         
         <div className="absolute bottom-0 left-0 right-0 bg-black/50 backdrop-blur-sm
-          text-white text-xs font-medium text-center py-0.5">
+          text-white text-xs font-medium text-center py-0.5 z-10">
           {item.foodItem.portion}{item.foodItem.portionUnit}
         </div>
       </div>
