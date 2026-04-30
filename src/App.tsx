@@ -53,11 +53,41 @@ const mealTypeNames: Record<MealType, string> = {
   dinner: '晚餐',
 };
 
+const STORAGE_KEYS = {
+  MEALS: 'diet-planner-meals',
+  SAVED_MEALS: 'diet-planner-saved-meals',
+  DAILY_RECORDS: 'diet-planner-daily-records',
+  USER_PROFILE: 'diet-planner-user-profile',
+  NUTRITION_GOALS: 'diet-planner-nutrition-goals',
+  ACTIVE_MEAL_TYPE: 'diet-planner-active-meal-type',
+};
+
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('planner');
-  const [activeMealType, setActiveMealType] = useState<MealType>('breakfast');
+  const [activeMealType, setActiveMealType] = useState<MealType>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE);
+      if (saved && ['breakfast', 'lunch', 'dinner'].includes(saved)) {
+        return saved as MealType;
+      }
+    }
+    return 'breakfast';
+  });
 
   const [meals, setMeals] = useState<Meal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.MEALS);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 3) {
+            return parsed;
+          }
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
     return mealTypes.map(type => ({
       id: `meal-${type}-${Date.now()}`,
       type,
@@ -67,11 +97,61 @@ function App() {
     }));
   });
 
-  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(defaultNutritionGoals);
-  const [userProfile, setUserProfile] = useState<UserProfile>(defaultUserProfile);
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved user profile', e);
+        }
+      }
+    }
+    return defaultUserProfile;
+  });
 
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
-  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>([]);
+  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.NUTRITION_GOALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved nutrition goals', e);
+        }
+      }
+    }
+    return defaultNutritionGoals;
+  });
+
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.SAVED_MEALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
+    return [];
+  });
+
+  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.DAILY_RECORDS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved daily records', e);
+        }
+      }
+    }
+    return [];
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -79,6 +159,30 @@ function App() {
 
   const [showAddFoodModal, setShowAddFoodModal] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<DailyRecord | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MEALS, JSON.stringify(meals));
+  }, [meals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SAVED_MEALS, JSON.stringify(savedMeals));
+  }, [savedMeals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(dailyRecords));
+  }, [dailyRecords]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userProfile));
+  }, [userProfile]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.NUTRITION_GOALS, JSON.stringify(nutritionGoals));
+  }, [nutritionGoals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE, activeMealType);
+  }, [activeMealType]);
 
   const currentMeal = useMemo(() => 
     meals.find(m => m.type === activeMealType), 
@@ -432,10 +536,11 @@ function App() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {recommendedMenus.map((menu) => (
+        {recommendedMenus.map((menu, index) => (
           <RecommendedMenuCard
             key={menu.id}
             menu={menu}
+            menuIndex={index}
             onSelect={handleSelectMenu}
             isSelected={selectedMenu === menu.id}
           />

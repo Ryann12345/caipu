@@ -74,7 +74,7 @@ const createVegetarianMenu = (): RecommendedMenu => {
     category: '素食',
     meals,
     totalNutrition: calculateTotalNutrition(meals),
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=colorful%20vegetarian%20meal%20with%20salad%20tofu%20and%20whole%20grains%20food%20photography&image_size=square_hd',
+    image: '',
     tags: ['素食', '高纤维', '低脂肪'],
   };
 };
@@ -116,7 +116,7 @@ const createHighProteinMenu = (): RecommendedMenu => {
     category: '增肌',
     meals,
     totalNutrition: calculateTotalNutrition(meals),
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=grilled%20chicken%20breast%20salmon%20steak%20with%20vegetables%20and%20rice%20high%20protein%20meal%20food%20photography&image_size=square_hd',
+    image: '',
     tags: ['高蛋白', '增肌', '低脂肪'],
   };
 };
@@ -158,7 +158,7 @@ const createLowCalorieMenu = (): RecommendedMenu => {
     category: '减脂',
     meals,
     totalNutrition: calculateTotalNutrition(meals),
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20salad%20with%20grilled%20shrimp%20and%20vegetables%20low%20calorie%20healthy%20meal%20food%20photography&image_size=square_hd',
+    image: '',
     tags: ['低卡', '减脂', '高纤维'],
   };
 };
@@ -202,7 +202,7 @@ const createMediterraneanMenu = (): RecommendedMenu => {
     category: '健康',
     meals,
     totalNutrition: calculateTotalNutrition(meals),
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=mediterranean%20cuisine%20with%20salmon%20olives%20tomatoes%20and%20whole%20grains%20food%20photography&image_size=square_hd',
+    image: '',
     tags: ['地中海', '心血管', '抗氧化'],
   };
 };

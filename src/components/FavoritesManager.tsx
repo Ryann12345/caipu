@@ -1,4 +1,5 @@
 import { SavedMeal, MealType, PlateItem } from '@/types';
+import { GradientImage } from './GradientImage';
 import { Heart, Trash2, Clock, Flame, Plus, X, Edit2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -108,13 +109,16 @@ export const FavoritesManager: React.FC<FavoritesManagerProps> = ({
                     >
                       <div className="flex -space-x-2">
                         {meal.items.slice(0, 3).map((item, index) => (
-                          <img
+                          <div
                             key={index}
-                            src={item.foodItem.image}
-                            alt={item.foodItem.name}
-                            className="w-8 h-8 rounded-full border-2 border-white object-cover"
-                            loading="lazy"
-                          />
+                            className="w-8 h-8 rounded-full border-2 border-white overflow-hidden"
+                          >
+                            <GradientImage
+                              category={item.foodItem.category}
+                              size="sm"
+                              className="w-full h-full"
+                            />
+                          </div>
                         ))}
                         {meal.items.length > 3 && (
                           <div className="w-8 h-8 rounded-full border-2 border-white bg-neutral-200

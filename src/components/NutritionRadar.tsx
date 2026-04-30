@@ -61,12 +61,12 @@ export const NutritionRadar: React.FC<NutritionRadarProps> = ({ status, title = 
   };
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-card">
-      <h3 className="text-base font-semibold text-neutral-800 mb-3">{title}</h3>
+    <div className="bg-white rounded-2xl p-5 shadow-card">
+      <h3 className="text-base font-semibold text-neutral-800 mb-4">{title}</h3>
       
-      <div className="h-64">
+      <div className="h-80">
         <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={data} cx="50%" cy="50%" outerRadius="70%">
+          <RadarChart data={data} cx="50%" cy="48%" outerRadius="75%">
             <PolarGrid 
               stroke="#e4e4e7" 
               strokeDasharray="3 3"
@@ -74,8 +74,8 @@ export const NutritionRadar: React.FC<NutritionRadarProps> = ({ status, title = 
             <PolarAngleAxis 
               dataKey="subject" 
               tick={{ 
-                fill: '#71717a', 
-                fontSize: 12,
+                fill: '#52525b', 
+                fontSize: 13,
                 fontWeight: 500
               }}
             />
@@ -91,21 +91,21 @@ export const NutritionRadar: React.FC<NutritionRadarProps> = ({ status, title = 
               dataKey="A"
               stroke="#22c55e"
               fill="#22c55e"
-              fillOpacity={0.3}
-              strokeWidth={2}
+              fillOpacity={0.25}
+              strokeWidth={2.5}
             />
             <Tooltip content={<CustomTooltip />} />
           </RadarChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-primary-500"></div>
+      <div className="grid grid-cols-2 gap-3 mt-2 text-xs">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-green-500"></div>
           <span className="text-neutral-500">50-100% 正常范围</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-danger-400"></div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-orange-400"></div>
           <span className="text-neutral-500">超100% 或 低于50%</span>
         </div>
       </div>
