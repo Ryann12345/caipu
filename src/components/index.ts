@@ -1,0 +1,12 @@
+export { FoodCard } from './FoodCard';
+export { PlateItemCard } from './PlateItemCard';
+export { Plate } from './Plate';
+export { NutritionProgress, NutritionSummary } from './NutritionProgress';
+export { StatusIndicator } from './StatusIndicator';
+export { NutritionRadar } from './NutritionRadar';
+export { SearchAndFilter } from './SearchAndFilter';
+export { RecommendedMenuCard } from './RecommendedMenuCard';
+export { BMICalculator } from './BMICalculator';
+export { NutritionReport } from './NutritionReport';
+export { FavoritesManager } from './FavoritesManager';
+export { HistoryManager } from './HistoryManager';
