@@ -1,9 +1,11 @@
 import { RecommendedMenu, MealType, PlateItem } from '@/types';
+import { MenuGradientImage } from './GradientImage';
 import { Clock, Flame, ChevronRight, Check } from 'lucide-react';
 import { useState } from 'react';
 
 interface RecommendedMenuCardProps {
   menu: RecommendedMenu;
+  menuIndex?: number;
   onSelect: (menu: RecommendedMenu) => void;
   isSelected?: boolean;
 }
@@ -16,6 +18,7 @@ const mealTypeNames: Record<MealType, string> = {
 
 export const RecommendedMenuCard: React.FC<RecommendedMenuCardProps> = ({
   menu,
+  menuIndex = 0,
   onSelect,
   isSelected = false,
 }) => {
@@ -27,29 +30,22 @@ export const RecommendedMenuCard: React.FC<RecommendedMenuCardProps> = ({
       hover:shadow-card-hover border border-neutral-100
       ${isSelected ? 'ring-2 ring-primary-500' : ''}
     `}>
-      <div className="relative h-40 overflow-hidden">
-        <img
-          src={menu.image}
-          alt={menu.name}
-          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-          loading="lazy"
-        />
+      <div className="relative h-40">
+        <MenuGradientImage index={menuIndex} name={menu.name} image={menu.image} />
         
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        
-        <div className="absolute bottom-3 left-3 right-3">
+        <div className="absolute bottom-3 left-3 right-3 z-10">
           <div className="flex items-center justify-between">
-            <h3 className="text-white font-semibold text-lg">{menu.name}</h3>
+            {!menu.image && <h3 className="text-white font-semibold text-lg">{menu.name}</h3>}
             {isSelected && (
-              <div className="p-1.5 bg-primary-500 rounded-full">
+              <div className="p-1.5 bg-primary-500 rounded-full shadow-md">
                 <Check className="w-4 h-4 text-white" />
               </div>
             )}
           </div>
         </div>
 
-        <div className="absolute top-3 left-3">
-          <span className="px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium text-primary-700">
+        <div className="absolute top-3 left-3 z-10">
+          <span className="px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium text-primary-700 shadow-sm">
             {menu.category}
           </span>
         </div>

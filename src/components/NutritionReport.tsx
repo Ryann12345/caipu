@@ -1,4 +1,5 @@
 import { Meal, NutritionStatus, NutritionGoals, DailyRecord } from '@/types';
+import { GradientImage } from './GradientImage';
 import { NutritionSummary } from './NutritionProgress';
 import { NutritionRadar } from './NutritionRadar';
 import { Download, Calendar, Share2, Printer } from 'lucide-react';
@@ -170,11 +171,10 @@ export const NutritionReport: React.FC<NutritionReportProps> = ({
                         key={item.id}
                         className="flex items-center gap-2 p-2 bg-white rounded-lg border border-neutral-100"
                       >
-                        <img
-                          src={item.foodItem.image}
-                          alt={item.foodItem.name}
-                          className="w-8 h-8 rounded-lg object-cover"
-                          loading="lazy"
+                        <GradientImage
+                          category={item.foodItem.category}
+                          size="sm"
+                          className="w-8 h-8 rounded-lg"
                         />
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-neutral-700 truncate">
