@@ -137,6 +137,33 @@ export interface UserProfile {
   weight: number;
   activityLevel: 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
   goal: 'lose' | 'maintain' | 'gain';
+  allergies: string[];
+  dislikes: string[];
+}
+
+export interface CustomNutritionGoals {
+  enabled: boolean;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  fiber: number;
+  sodium: number;
+}
+
+export interface NutritionGap {
+  nutrient: 'calories' | 'protein' | 'fat' | 'carbs' | 'fiber' | 'sodium';
+  label: string;
+  current: number;
+  target: number;
+  deficit: number;
+  percentage: number;
+}
+
+export interface RecommendedFood {
+  food: FoodItem;
+  reason: string;
+  gapPercentage: number;
 }
 
 export interface DailyRecord {

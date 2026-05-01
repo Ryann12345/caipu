@@ -1,4 +1,5 @@
 import { FoodItem, FoodCategory } from '@/types';
+import { GradientImage } from './GradientImage';
 import { Plus, Info } from 'lucide-react';
 import { useState } from 'react';
 
@@ -51,18 +52,13 @@ export const FoodCard: React.FC<FoodCardProps> = ({ food, onAdd, isDragging }) =
         setShowDetails(false);
       }}
     >
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-neutral-50 to-neutral-100">
-        <img
-          src={food.image}
-          alt={food.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-          loading="lazy"
-        />
+      <div className="relative aspect-square">
+        <GradientImage category={food.category} name={food.name} image={food.image} />
         
         <div className={`
           absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-medium
           ${categoryColor.bg} ${categoryColor.text} ${categoryColor.border}
-          border backdrop-blur-sm
+          border backdrop-blur-sm z-10
         `}>
           {categoryNames[food.category]}
         </div>
@@ -70,7 +66,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ food, onAdd, isDragging }) =
         <button
           onClick={() => setShowDetails(!showDetails)}
           className="absolute top-3 right-3 p-1.5 bg-white/80 backdrop-blur-sm rounded-full
-            hover:bg-white transition-colors duration-200"
+            hover:bg-white transition-colors duration-200 z-10"
         >
           <Info className="w-4 h-4 text-neutral-600" />
         </button>
@@ -79,7 +75,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ food, onAdd, isDragging }) =
           <button
             onClick={() => onAdd(food)}
             className="absolute bottom-3 right-3 p-2.5 bg-gradient-primary rounded-full
-              shadow-lg hover:shadow-xl transition-all duration-200
+              shadow-lg hover:shadow-xl transition-all duration-200 z-10
               hover:scale-110 active:scale-95"
           >
             <Plus className="w-5 h-5 text-white" />
@@ -131,7 +127,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ food, onAdd, isDragging }) =
       </div>
 
       {showDetails && (
-        <div className="absolute inset-0 bg-white/95 backdrop-blur-sm p-4 flex flex-col animate-fade-in">
+        <div className="absolute inset-0 bg-white/95 backdrop-blur-sm p-4 flex flex-col animate-fade-in z-20">
           <h4 className="font-semibold text-lg mb-3 text-neutral-800">{food.name}</h4>
           
           <div className="space-y-2 text-sm flex-1 overflow-auto">
