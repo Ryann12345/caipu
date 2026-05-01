@@ -1,4 +1,5 @@
-import { PlateItem, NutritionStatus, NutritionGoals, Meal, DailyRecord, RadarChartData } from '@/types';
+import { PlateItem, NutritionStatus, NutritionGoals, Meal, DailyRecord, RadarChartData, NutritionGap, RecommendedFood, FoodItem, UserProfile } from '@/types';
+import { foods } from '@/data/foods';
 
 export const calculateMealNutrition = (items: PlateItem[]) => {
   return {
@@ -165,4 +166,159 @@ export const getProgressBarColor = (percentage: number): string => {
   if (percentage >= 80) return 'bg-primary-500';
   if (percentage >= 50) return 'bg-warning-500';
   return 'bg-blue-500';
+};
+
+export const calculateNutritionGaps = (status: NutritionStatus): NutritionGap[] => {
+  const gaps: NutritionGap[] = [];
+  
+  const nutrientMap: Array<{
+    key: keyof NutritionStatus;
+    label: string;
+    unit: string;
+  }> = [
+    { key: 'protein', label: '蛋白质', unit: 'g' },
+    { key: 'fiber', label: '膳食纤维', unit: 'g' },
+    { key: 'calories', label: '热量', unit: 'kcal' },
+    { key: 'carbs', label: '碳水化合物', unit: 'g' },
+    { key: 'fat', label: '脂肪', unit: 'g' },
+    { key: 'sodium', label: '钠', unit: 'mg' },
+  ];
+
+  nutrientMap.forEach(({ key, label, unit }) => {
+    const nutrient = status[key] as {
+      current: number;
+      target: number;
+      percentage: number;
+      isUnder?: boolean;
+    };
+    
+    if (nutrient.percentage < 80) {
+      gaps.push({
+        nutrient: key as NutritionGap['nutrient'],
+        label,
+        current: nutrient.current,
+        target: nutrient.target,
+        deficit: nutrient.target - nutrient.current,
+        percentage: nutrient.percentage,
+      });
+    }
+  });
+
+  return gaps.sort((a, b) => a.percentage - b.percentage);
+};
+
+export const isFoodRestricted = (food: FoodItem, profile: UserProfile): boolean => {
+  const foodNameLower = food.name.toLowerCase();
+  const foodTagsLower = food.tags.map(t => t.toLowerCase());
+  
+  if (profile.allergies) {
+    for (const allergy of profile.allergies) {
+      const allergyLower = allergy.toLowerCase();
+      if (foodNameLower.includes(allergyLower) || 
+          foodTagsLower.some(tag => tag.includes(allergyLower))) {
+        return true;
+      }
+    }
+  }
+  
+  if (profile.dislikes) {
+    for (const dislike of profile.dislikes) {
+      const dislikeLower = dislike.toLowerCase();
+      if (foodNameLower.includes(dislikeLower) || 
+          foodTagsLower.some(tag => tag.includes(dislikeLower))) {
+        return true;
+      }
+    }
+  }
+  
+  return false;
+};
+
+export const getFilteredFoods = (profile: UserProfile): FoodItem[] => {
+  return foods.filter(food => !isFoodRestricted(food, profile));
+};
+
+const categoryNutrientFocus: Record<string, Array<keyof FoodItem>> = {
+  vegetable: ['fiber'],
+  fruit: ['fiber', 'carbs'],
+  protein: ['protein'],
+  grain: ['carbs', 'fiber'],
+  dairy: ['protein', 'fat'],
+  nut: ['protein', 'fat'],
+  seafood: ['protein', 'fat'],
+  other: [],
+};
+
+export const recommendFoodsForGaps = (
+  gaps: NutritionGap[],
+  profile: UserProfile,
+  limit: number = 5
+): RecommendedFood[] => {
+  const availableFoods = getFilteredFoods(profile);
+  
+  if (gaps.length === 0) {
+    return availableFoods.slice(0, limit).map(food => ({
+      food,
+      reason: '营养均衡，推荐多样化选择',
+      gapPercentage: 100,
+    }));
+  }
+
+  const scoredFoods: Array<{
+    food: FoodItem;
+    score: number;
+    reasons: string[];
+    topGapPercentage: number;
+  }> = [];
+
+  for (const food of availableFoods) {
+    let score = 0;
+    const reasons: string[] = [];
+    let topGapPercentage = 100;
+
+    for (const gap of gaps) {
+      if (gap.percentage < topGapPercentage) {
+        topGapPercentage = gap.percentage;
+      }
+
+      const nutrientKey = gap.nutrient as keyof FoodItem;
+      if (nutrientKey in food && food[nutrientKey] > 0) {
+        const nutrientValue = food[nutrientKey] as number;
+        
+        if (gap.nutrient === 'calories' && nutrientValue > 50) {
+          score += (100 - gap.percentage) * 2;
+          reasons.push(`富含热量`);
+        } else if (gap.nutrient === 'protein' && nutrientValue > 5) {
+          score += (100 - gap.percentage) * 3;
+          reasons.push(`高蛋白`);
+        } else if (gap.nutrient === 'fiber' && nutrientValue > 2) {
+          score += (100 - gap.percentage) * 3;
+          reasons.push(`高纤维`);
+        } else if (gap.nutrient === 'carbs' && nutrientValue > 10) {
+          score += (100 - gap.percentage) * 2;
+          reasons.push(`含碳水化合物`);
+        } else if (gap.nutrient === 'fat' && nutrientValue > 3) {
+          score += (100 - gap.percentage) * 1.5;
+          reasons.push(`含健康脂肪`);
+        }
+      }
+    }
+
+    if (reasons.length > 0 || gaps.length === 0) {
+      scoredFoods.push({
+        food,
+        score,
+        reasons: reasons.length > 0 ? reasons : ['营养丰富'],
+        topGapPercentage,
+      });
+    }
+  }
+
+  scoredFoods.sort((a, b) => b.score - a.score);
+
+  return scoredFoods.slice(0, limit).map(item => ({
+    food: item.food,
+    reason: item.reasons.join('、'),
+    gapPercentage: item.topGapPercentage,
+  }));
 };

@@ -10,3 +10,4 @@ export { BMICalculator } from './BMICalculator';
 export { NutritionReport } from './NutritionReport';
 export { FavoritesManager } from './FavoritesManager';
 export { HistoryManager } from './HistoryManager';
+export { GradientImage } from './GradientImage';

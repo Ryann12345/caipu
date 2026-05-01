@@ -11,11 +11,21 @@ import {
   FavoritesManager,
   HistoryManager,
   BMICalculator,
+  GradientImage,
 } from './components';
 import { foods, searchFoods, getFoodsByCategory } from './data/foods';
 import { recommendedMenus } from './data/menus';
 import { defaultNutritionGoals, defaultUserProfile, calculateNutritionGoals } from './data/defaults';
-import { calculateMealNutrition, calculateTotalNutrition, calculateNutritionStatus, calculateVegetableServings, createDailyRecord } from './utils/nutrition';
+import { 
+  calculateMealNutrition, 
+  calculateTotalNutrition, 
+  calculateNutritionStatus, 
+  calculateVegetableServings, 
+  createDailyRecord,
+  calculateNutritionGaps,
+  recommendFoodsForGaps,
+  getFilteredFoods,
+} from './utils/nutrition';
 import type {
   FoodItem,
   PlateItem,
@@ -27,6 +37,9 @@ import type {
   SavedMeal,
   RecommendedMenu,
   DailyRecord,
+  CustomNutritionGoals,
+  NutritionGap,
+  RecommendedFood,
 } from './types';
 import {
   UtensilsCrossed,
@@ -41,11 +54,42 @@ import {
   Trash2,
   Save,
   Download,
+  Settings,
+  AlertCircle,
+  Lightbulb,
+  Target,
+  Ban,
 } from 'lucide-react';
 
 type TabType = 'planner' | 'favorites' | 'history' | 'profile' | 'report' | 'menus';
 
 const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
+
+const isValidMealType = (type: unknown): type is MealType => {
+  return typeof type === 'string' && mealTypes.includes(type as MealType);
+};
+
+const isValidMeal = (meal: unknown): meal is Meal => {
+  if (typeof meal !== 'object' || meal === null) return false;
+  const m = meal as Record<string, unknown>;
+  return (
+    typeof m.id === 'string' &&
+    isValidMealType(m.type) &&
+    typeof m.name === 'string' &&
+    Array.isArray(m.items) &&
+    typeof m.timestamp === 'number'
+  );
+};
+
+const createDefaultMeals = (): Meal[] => {
+  return mealTypes.map(type => ({
+    id: `meal-${type}-${Date.now()}`,
+    type,
+    name: mealTypeNames[type],
+    items: [],
+    timestamp: Date.now(),
+  }));
+};
 
 const mealTypeNames: Record<MealType, string> = {
   breakfast: '早餐',
@@ -53,25 +97,136 @@ const mealTypeNames: Record<MealType, string> = {
   dinner: '晚餐',
 };
 
+const defaultCustomGoals: CustomNutritionGoals = {
+  enabled: false,
+  calories: 2000,
+  protein: 60,
+  fat: 67,
+  carbs: 250,
+  fiber: 25,
+  sodium: 2300,
+};
+
+const STORAGE_KEYS = {
+  MEALS: 'diet-planner-meals',
+  SAVED_MEALS: 'diet-planner-saved-meals',
+  DAILY_RECORDS: 'diet-planner-daily-records',
+  USER_PROFILE: 'diet-planner-user-profile',
+  NUTRITION_GOALS: 'diet-planner-nutrition-goals',
+  CUSTOM_GOALS: 'diet-planner-custom-goals',
+  ACTIVE_MEAL_TYPE: 'diet-planner-active-meal-type',
+};
+
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('planner');
-  const [activeMealType, setActiveMealType] = useState<MealType>('breakfast');
-
-  const [meals, setMeals] = useState<Meal[]>(() => {
-    return mealTypes.map(type => ({
-      id: `meal-${type}-${Date.now()}`,
-      type,
-      name: mealTypeNames[type],
-      items: [],
-      timestamp: Date.now(),
-    }));
+  const [activeMealType, setActiveMealType] = useState<MealType>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE);
+      if (saved && ['breakfast', 'lunch', 'dinner'].includes(saved)) {
+        return saved as MealType;
+      }
+    }
+    return 'breakfast';
   });
 
-  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(defaultNutritionGoals);
-  const [userProfile, setUserProfile] = useState<UserProfile>(defaultUserProfile);
+  const [meals, setMeals] = useState<Meal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.MEALS);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 3) {
+            const validMeals = parsed.filter(isValidMeal);
+            if (validMeals.length === 3) {
+              const types = new Set(validMeals.map(m => m.type));
+              if (types.has('breakfast') && types.has('lunch') && types.has('dinner')) {
+                return validMeals;
+              }
+            }
+          }
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
+    return createDefaultMeals();
+  });
 
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
-  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          return {
+            ...defaultUserProfile,
+            ...parsed,
+            allergies: parsed.allergies || [],
+            dislikes: parsed.dislikes || [],
+          };
+        } catch (e) {
+          console.error('Failed to parse saved user profile', e);
+        }
+      }
+    }
+    return defaultUserProfile;
+  });
+
+  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.NUTRITION_GOALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved nutrition goals', e);
+        }
+      }
+    }
+    return defaultNutritionGoals;
+  });
+
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.SAVED_MEALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved meals', e);
+        }
+      }
+    }
+    return [];
+  });
+
+  const [dailyRecords, setDailyRecords] = useState<DailyRecord[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.DAILY_RECORDS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved daily records', e);
+        }
+      }
+    }
+    return [];
+  });
+
+  const [customGoals, setCustomGoals] = useState<CustomNutritionGoals>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_GOALS);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved custom goals', e);
+        }
+      }
+    }
+    return defaultCustomGoals;
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -79,27 +234,126 @@ function App() {
 
   const [showAddFoodModal, setShowAddFoodModal] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<DailyRecord | null>(null);
+  const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [templateNote, setTemplateNote] = useState('');
+
+  const [newAllergy, setNewAllergy] = useState('');
+  const [newDislike, setNewDislike] = useState('');
+
+  const [toast, setToast] = useState<{
+    message: string;
+    type: 'success' | 'error' | 'info';
+  } | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MEALS, JSON.stringify(meals));
+  }, [meals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SAVED_MEALS, JSON.stringify(savedMeals));
+  }, [savedMeals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(dailyRecords));
+  }, [dailyRecords]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userProfile));
+  }, [userProfile]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.NUTRITION_GOALS, JSON.stringify(nutritionGoals));
+  }, [nutritionGoals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_GOALS, JSON.stringify(customGoals));
+  }, [customGoals]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE, activeMealType);
+  }, [activeMealType]);
+
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => {
+        setToast(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, type });
+  }, []);
+
+  const effectiveGoals = useMemo((): NutritionGoals => {
+    if (customGoals.enabled) {
+      return {
+        calories: customGoals.calories,
+        protein: customGoals.protein,
+        fat: customGoals.fat,
+        carbs: customGoals.carbs,
+        fiber: customGoals.fiber,
+        sodium: customGoals.sodium,
+        vegetableServings: defaultNutritionGoals.vegetableServings,
+      };
+    }
+    return nutritionGoals;
+  }, [customGoals, nutritionGoals]);
 
   const currentMeal = useMemo(() => 
     meals.find(m => m.type === activeMealType), 
-    [meals]
+    [meals, activeMealType]
   );
 
   const currentItems = currentMeal?.items || [];
 
   const filteredFoods = useMemo(() => {
-    let result = foods;
+    let result = getFilteredFoods(userProfile);
     
     if (searchQuery) {
-      result = searchFoods(searchQuery);
+      result = result.filter(f => 
+        f.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        f.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
     }
     
     if (selectedCategory) {
-      result = getFoodsByCategory(selectedCategory);
+      result = result.filter(f => f.category === selectedCategory);
     }
     
     return result;
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory, userProfile]);
+
+  const restrictedFoods = useMemo(() => {
+    return foods.filter(food => {
+      const foodNameLower = food.name.toLowerCase();
+      const foodTagsLower = food.tags.map(t => t.toLowerCase());
+      
+      if (userProfile.allergies) {
+        for (const allergy of userProfile.allergies) {
+          const allergyLower = allergy.toLowerCase();
+          if (foodNameLower.includes(allergyLower) || 
+              foodTagsLower.some(tag => tag.includes(allergyLower))) {
+            return true;
+          }
+        }
+      }
+      
+      if (userProfile.dislikes) {
+        for (const dislike of userProfile.dislikes) {
+          const dislikeLower = dislike.toLowerCase();
+          if (foodNameLower.includes(dislikeLower) || 
+              foodTagsLower.some(tag => tag.includes(dislikeLower))) {
+            return true;
+          }
+        }
+      }
+      
+      return false;
+    });
+  }, [userProfile]);
 
   const totalNutrition = useMemo(() => 
     calculateTotalNutrition(meals), 
@@ -117,9 +371,19 @@ function App() {
         ...totalNutrition,
         vegetableServings,
       },
-      nutritionGoals
+      effectiveGoals
     ), 
-    [totalNutrition, vegetableServings, nutritionGoals]
+    [totalNutrition, vegetableServings, effectiveGoals]
+  );
+
+  const nutritionGaps: NutritionGap[] = useMemo(() => 
+    calculateNutritionGaps(nutritionStatus), 
+    [nutritionStatus]
+  );
+
+  const recommendedFoods: RecommendedFood[] = useMemo(() => 
+    recommendFoodsForGaps(nutritionGaps, userProfile, 6), 
+    [nutritionGaps, userProfile]
   );
 
   const handleAddFood = useCallback((food: FoodItem) => {
@@ -232,20 +496,104 @@ function App() {
     setNutritionGoals(newGoals);
   }, []);
 
+  const handleUpdateCustomGoals = useCallback((goals: Partial<CustomNutritionGoals>) => {
+    setCustomGoals(prev => ({ ...prev, ...goals }));
+  }, []);
+
+  const handleAddAllergy = useCallback((allergy: string) => {
+    const trimmed = allergy.trim();
+    if (!trimmed) {
+      showToast('请输入食材名称', 'error');
+      return;
+    }
+    
+    setUserProfile(prev => {
+      if (prev.allergies.includes(trimmed)) {
+        showToast('该食材已在过敏列表中', 'info');
+        return prev;
+      }
+      showToast(`已添加 "${trimmed}" 到过敏列表`, 'success');
+      return {
+        ...prev,
+        allergies: [...prev.allergies, trimmed]
+      };
+    });
+  }, [showToast]);
+
+  const handleRemoveAllergy = useCallback((allergy: string) => {
+    setUserProfile(prev => ({
+      ...prev,
+      allergies: prev.allergies.filter(a => a !== allergy)
+    }));
+    showToast(`已移除 "${allergy}"`, 'success');
+  }, [showToast]);
+
+  const handleAddDislike = useCallback((dislike: string) => {
+    const trimmed = dislike.trim();
+    if (!trimmed) {
+      showToast('请输入食材名称', 'error');
+      return;
+    }
+    
+    setUserProfile(prev => {
+      if (prev.dislikes.includes(trimmed)) {
+        showToast('该食材已在忌口列表中', 'info');
+        return prev;
+      }
+      showToast(`已添加 "${trimmed}" 到忌口列表`, 'success');
+      return {
+        ...prev,
+        dislikes: [...prev.dislikes, trimmed]
+      };
+    });
+  }, [showToast]);
+
+  const handleRemoveDislike = useCallback((dislike: string) => {
+    setUserProfile(prev => ({
+      ...prev,
+      dislikes: prev.dislikes.filter(d => d !== dislike)
+    }));
+    showToast(`已移除 "${dislike}"`, 'success');
+  }, [showToast]);
+
+  const handleSaveTemplate = useCallback(() => {
+    if (!templateName.trim() || currentItems.length === 0) {
+      showToast('请输入模板名称并确保餐中有食材', 'error');
+      return;
+    }
+    
+    const savedMeal: SavedMeal = {
+      id: `saved-${Date.now()}`,
+      name: templateName.trim(),
+      type: activeMealType,
+      items: currentItems.map(item => ({ ...item })),
+      createdAt: Date.now(),
+      note: templateNote.trim() || undefined,
+    };
+    
+    setSavedMeals(prev => [savedMeal, ...prev]);
+    setShowSaveTemplateModal(false);
+    setTemplateName('');
+    setTemplateNote('');
+    showToast('模板保存成功！', 'success');
+  }, [templateName, currentItems, activeMealType, templateNote, showToast]);
+
   const handleSaveToHistory = useCallback(() => {
     const today = new Date().toISOString().split('T')[0];
-    const record = createDailyRecord(today, meals, nutritionGoals);
+    const record = createDailyRecord(today, meals, effectiveGoals);
     
     setDailyRecords(prev => {
       const existingIndex = prev.findIndex(r => r.date === today);
       if (existingIndex >= 0) {
         const newRecords = [...prev];
         newRecords[existingIndex] = record;
+        showToast('今日记录已更新！', 'success');
         return newRecords;
       }
+      showToast('记录保存成功！', 'success');
       return [record, ...prev];
     });
-  }, [meals, nutritionGoals]);
+  }, [meals, effectiveGoals, showToast]);
 
   const handleSelectRecord = useCallback((record: DailyRecord) => {
     setSelectedRecord(record);
@@ -262,16 +610,29 @@ function App() {
   const renderPlannerTab = () => (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl p-5 shadow-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 className="text-lg font-semibold text-neutral-800 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary-500" />
             今日餐盘
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {currentItems.length > 0 && (
+              <button
+                onClick={() => {
+                  setTemplateName(`我的${mealTypeNames[activeMealType]}模板`);
+                  setShowSaveTemplateModal(true);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary-50 text-secondary-600
+                  rounded-lg text-sm font-medium hover:bg-secondary-100 transition-colors whitespace-nowrap"
+              >
+                <Save className="w-4 h-4" />
+                保存为模板
+              </button>
+            )}
             <button
               onClick={handleSaveToHistory}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary-600
-                rounded-lg text-sm font-medium hover:bg-primary-100 transition-colors"
+                rounded-lg text-sm font-medium hover:bg-primary-100 transition-colors whitespace-nowrap"
             >
               <Save className="w-4 h-4" />
               保存记录
@@ -279,7 +640,7 @@ function App() {
             <button
               onClick={() => setActiveTab('report')}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600
-                rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
+                rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               生成报告
@@ -287,7 +648,7 @@ function App() {
           </div>
         </div>
 
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+        <div className="grid grid-cols-3 gap-3 mb-4">
           {mealTypes.map((type) => {
             const meal = meals.find(m => m.type === type);
             const itemCount = meal?.items.length || 0;
@@ -298,15 +659,15 @@ function App() {
                 key={type}
                 onClick={() => setActiveMealType(type)}
                 className={`
-                  flex-1 min-w-0 p-3 rounded-xl transition-all duration-200
+                  p-3 rounded-xl transition-all duration-200 text-left
                   ${activeMealType === type
-                    ? 'bg-primary-500 text-white shadow-md'
+                    ? 'bg-primary-500 text-white shadow-md ring-2 ring-primary-300'
                     : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
                   }
                 `}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-medium text-sm">
+                  <span className="font-medium text-sm truncate">
                     {type === 'breakfast' && '🌅'}
                     {type === 'lunch' && '☀️'}
                     {type === 'dinner' && '🌙'}
@@ -314,15 +675,15 @@ function App() {
                   </span>
                   {itemCount > 0 && (
                     <span className={`
-                      px-1.5 py-0.5 rounded-full text-xs font-medium
+                      px-1.5 py-0.5 rounded-full text-xs font-medium flex-shrink-0
                       ${activeMealType === type ? 'bg-white/20 text-white' : 'bg-primary-100 text-primary-700'}
                     `}>
-                      {itemCount} 种
+                      {itemCount}
                     </span>
                   )}
                 </div>
                 {itemCount > 0 && (
-                  <p className={`text-xs ${activeMealType === type ? 'text-white/80' : 'text-neutral-400'}`}>
+                  <p className={`text-xs truncate ${activeMealType === type ? 'text-white/80' : 'text-neutral-400'}`}>
                     {Math.round(mealNutrition.calories)} kcal
                   </p>
                 )}
@@ -356,10 +717,22 @@ function App() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl p-5 shadow-card">
-          <h3 className="text-base font-semibold text-neutral-800 mb-4 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary-500" />
-            营养摄入概览
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-neutral-800 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary-500" />
+              营养摄入概览
+            </h3>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 bg-primary-100 text-primary-700 rounded-full text-xs font-medium">
+                📊 全日总和
+              </span>
+              {customGoals.enabled && (
+                <span className="px-2 py-0.5 bg-warning-100 text-warning-700 rounded-full text-xs font-medium">
+                  ⚙️ 自定义目标
+                </span>
+              )}
+            </div>
+          </div>
           <NutritionSummary
             calories={nutritionStatus.calories.current}
             protein={nutritionStatus.protein.current}
@@ -367,18 +740,18 @@ function App() {
             carbs={nutritionStatus.carbs.current}
             fiber={nutritionStatus.fiber.current}
             sodium={nutritionStatus.sodium.current}
-            targetCalories={nutritionGoals.calories}
-            targetProtein={nutritionGoals.protein}
-            targetFat={nutritionGoals.fat}
-            targetCarbs={nutritionGoals.carbs}
-            targetFiber={nutritionGoals.fiber}
-            targetSodium={nutritionGoals.sodium}
+            targetCalories={effectiveGoals.calories}
+            targetProtein={effectiveGoals.protein}
+            targetFat={effectiveGoals.fat}
+            targetCarbs={effectiveGoals.carbs}
+            targetFiber={effectiveGoals.fiber}
+            targetSodium={effectiveGoals.sodium}
             showWarnings={true}
           />
         </div>
 
         <div className="space-y-6">
-          <NutritionRadar status={nutritionStatus} title="营养均衡度" />
+          <NutritionRadar status={nutritionStatus} title="营养均衡度 (全日)" />
           
           <div className="bg-white rounded-2xl p-5 shadow-card">
             <h3 className="text-base font-semibold text-neutral-800 mb-4 flex items-center gap-2">
@@ -392,6 +765,102 @@ function App() {
           </div>
         </div>
       </div>
+
+      {nutritionGaps.length > 0 && (
+        <div className="bg-white rounded-2xl p-5 shadow-card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-neutral-800 flex items-center gap-2">
+              <Lightbulb className="w-5 h-5 text-warning-500" />
+              营养缺口分析
+            </h3>
+            <span className="px-2 py-0.5 bg-warning-100 text-warning-700 rounded-full text-xs font-medium">
+              推荐补充
+            </span>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+            {nutritionGaps.map((gap, index) => (
+              <div key={index} className="p-3 bg-warning-50 rounded-xl border border-warning-200">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-medium text-sm text-warning-800">{gap.label}</span>
+                  <span className="text-xs font-semibold text-warning-600">
+                    {Math.round(gap.percentage)}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-warning-200 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-warning-500 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(gap.percentage, 100)}%` }}
+                  />
+                </div>
+                <p className="text-xs text-warning-600 mt-1">
+                  还差 {Math.round(gap.deficit)}
+                  {gap.nutrient === 'calories' ? ' kcal' : gap.nutrient === 'sodium' ? ' mg' : 'g'}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {recommendedFoods.length > 0 && (
+            <div>
+              <h4 className="text-sm font-medium text-neutral-700 mb-3">推荐补充食材</h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {recommendedFoods.map((rec, index) => (
+                  <div 
+                    key={index} 
+                    className="group cursor-pointer"
+                    onClick={() => handleAddFood(rec.food)}
+                  >
+                    <div className="relative rounded-xl overflow-hidden border border-neutral-200 hover:border-primary-300 transition-all duration-200 hover:shadow-md">
+                      <GradientImage category={rec.food.category} name={rec.food.name} image={rec.food.image} size="xl" />
+                      <div className="absolute top-2 right-2 px-2 py-0.5 bg-primary-500 text-white text-xs rounded-full font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                        + 添加
+                      </div>
+                    </div>
+                    <p className="text-sm font-medium text-neutral-800 mt-2 truncate">{rec.food.name}</p>
+                    <p className="text-xs text-neutral-500">{rec.reason}</p>
+                    <p className="text-xs text-primary-600 font-medium">{rec.food.calories} kcal</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {restrictedFoods.length > 0 && (
+        <div className="bg-white rounded-2xl p-5 shadow-card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-neutral-800 flex items-center gap-2">
+              <Ban className="w-5 h-5 text-danger-500" />
+              已排除食材
+            </h3>
+            <button
+              onClick={() => setActiveTab('profile')}
+              className="flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              管理排除列表
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {restrictedFoods.slice(0, 10).map((food, index) => (
+              <span 
+                key={index} 
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-danger-50 text-danger-700 rounded-full text-xs border border-danger-200"
+              >
+                <AlertCircle className="w-3 h-3" />
+                {food.name}
+              </span>
+            ))}
+            {restrictedFoods.length > 10 && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-neutral-100 text-neutral-500 rounded-full text-xs">
+                +{restrictedFoods.length - 10} 种
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl p-5 shadow-card">
         <div className="flex items-center justify-between mb-4">
@@ -432,10 +901,11 @@ function App() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {recommendedMenus.map((menu) => (
+        {recommendedMenus.map((menu, index) => (
           <RecommendedMenuCard
             key={menu.id}
             menu={menu}
+            menuIndex={index}
             onSelect={handleSelectMenu}
             isSelected={selectedMenu === menu.id}
           />
@@ -523,33 +993,226 @@ function App() {
       />
 
       <div className="bg-white rounded-2xl p-5 shadow-card">
-        <h3 className="text-base font-semibold text-neutral-800 mb-4">当前营养目标</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-neutral-800 flex items-center gap-2">
+            <Target className="w-5 h-5 text-primary-500" />
+            营养目标设置
+          </h3>
+          <button
+            onClick={() => handleUpdateCustomGoals({ enabled: !customGoals.enabled })}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
+              ${customGoals.enabled 
+                ? 'bg-primary-500 text-white' 
+                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+              }`}
+          >
+            <Settings className="w-4 h-4" />
+            {customGoals.enabled ? '使用自定义目标' : '使用自动计算'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
           <div className="p-3 bg-orange-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-orange-600">{nutritionGoals.calories}</p>
+            <p className="text-2xl font-bold text-orange-600">{effectiveGoals.calories}</p>
             <p className="text-xs text-orange-500">热量 (kcal)</p>
           </div>
           <div className="p-3 bg-red-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-red-600">{nutritionGoals.protein}g</p>
+            <p className="text-2xl font-bold text-red-600">{effectiveGoals.protein}g</p>
             <p className="text-xs text-red-500">蛋白质</p>
           </div>
           <div className="p-3 bg-yellow-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-yellow-600">{nutritionGoals.fat}g</p>
+            <p className="text-2xl font-bold text-yellow-600">{effectiveGoals.fat}g</p>
             <p className="text-xs text-yellow-500">脂肪</p>
           </div>
           <div className="p-3 bg-blue-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-blue-600">{nutritionGoals.carbs}g</p>
+            <p className="text-2xl font-bold text-blue-600">{effectiveGoals.carbs}g</p>
             <p className="text-xs text-blue-500">碳水化合物</p>
           </div>
           <div className="p-3 bg-green-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-green-600">{nutritionGoals.fiber}g</p>
+            <p className="text-2xl font-bold text-green-600">{effectiveGoals.fiber}g</p>
             <p className="text-xs text-green-500">膳食纤维</p>
           </div>
           <div className="p-3 bg-purple-50 rounded-xl text-center">
-            <p className="text-2xl font-bold text-purple-600">{nutritionGoals.sodium}mg</p>
+            <p className="text-2xl font-bold text-purple-600">{effectiveGoals.sodium}mg</p>
             <p className="text-xs text-purple-500">钠</p>
           </div>
         </div>
+
+        {customGoals.enabled && (
+          <div className="p-4 bg-primary-50 rounded-xl border border-primary-200">
+            <h4 className="text-sm font-medium text-primary-800 mb-3">自定义目标值</h4>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">热量 (kcal)</label>
+                <input
+                  type="number"
+                  value={customGoals.calories}
+                  onChange={(e) => handleUpdateCustomGoals({ calories: parseInt(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">蛋白质 (g)</label>
+                <input
+                  type="number"
+                  value={customGoals.protein}
+                  onChange={(e) => handleUpdateCustomGoals({ protein: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">脂肪 (g)</label>
+                <input
+                  type="number"
+                  value={customGoals.fat}
+                  onChange={(e) => handleUpdateCustomGoals({ fat: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">碳水 (g)</label>
+                <input
+                  type="number"
+                  value={customGoals.carbs}
+                  onChange={(e) => handleUpdateCustomGoals({ carbs: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">膳食纤维 (g)</label>
+                <input
+                  type="number"
+                  value={customGoals.fiber}
+                  onChange={(e) => handleUpdateCustomGoals({ fiber: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-neutral-600 mb-1">钠 (mg)</label>
+                <input
+                  type="number"
+                  value={customGoals.sodium}
+                  onChange={(e) => handleUpdateCustomGoals({ sodium: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl p-5 shadow-card">
+        <h3 className="text-base font-semibold text-neutral-800 mb-4 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-danger-500" />
+          过敏食材
+        </h3>
+        <p className="text-sm text-neutral-500 mb-3">添加您过敏的食材，这些食材将从推荐列表中排除</p>
+        
+        <div className="flex items-center gap-2 mb-3">
+          <input
+            type="text"
+            value={newAllergy}
+            onChange={(e) => setNewAllergy(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newAllergy.trim()) {
+                handleAddAllergy(newAllergy);
+                setNewAllergy('');
+              }
+            }}
+            placeholder="输入过敏食材名称，如：海鲜、牛奶"
+            className="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-danger-500/20"
+          />
+          <button
+            onClick={() => {
+              if (newAllergy.trim()) {
+                handleAddAllergy(newAllergy);
+                setNewAllergy('');
+              }
+            }}
+            disabled={!newAllergy.trim()}
+            className="px-4 py-2 bg-danger-500 text-white rounded-lg text-sm font-medium hover:bg-danger-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            添加
+          </button>
+        </div>
+
+        {userProfile.allergies && userProfile.allergies.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {userProfile.allergies.map((allergy, index) => (
+              <span
+                key={index}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-danger-50 text-danger-700 rounded-full text-sm border border-danger-200"
+              >
+                {allergy}
+                <button
+                  onClick={() => handleRemoveAllergy(allergy)}
+                  className="hover:text-danger-900 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-400">暂无过敏食材设置</p>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl p-5 shadow-card">
+        <h3 className="text-base font-semibold text-neutral-800 mb-4 flex items-center gap-2">
+          <Ban className="w-5 h-5 text-warning-500" />
+          忌口食材
+        </h3>
+        <p className="text-sm text-neutral-500 mb-3">添加您不喜欢吃的食材，这些食材将从推荐列表中排除</p>
+        
+        <div className="flex items-center gap-2 mb-3">
+          <input
+            type="text"
+            value={newDislike}
+            onChange={(e) => setNewDislike(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newDislike.trim()) {
+                handleAddDislike(newDislike);
+                setNewDislike('');
+              }
+            }}
+            placeholder="输入忌口食材名称，如：香菜、苦瓜"
+            className="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500/20"
+          />
+          <button
+            onClick={() => {
+              if (newDislike.trim()) {
+                handleAddDislike(newDislike);
+                setNewDislike('');
+              }
+            }}
+            disabled={!newDislike.trim()}
+            className="px-4 py-2 bg-warning-500 text-white rounded-lg text-sm font-medium hover:bg-warning-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            添加
+          </button>
+        </div>
+
+        {userProfile.dislikes && userProfile.dislikes.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {userProfile.dislikes.map((dislike, index) => (
+              <span
+                key={index}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-warning-50 text-warning-700 rounded-full text-sm border border-warning-200"
+              >
+                {dislike}
+                <button
+                  onClick={() => handleRemoveDislike(dislike)}
+                  className="hover:text-warning-900 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-400">暂无忌口食材设置</p>
+        )}
       </div>
     </div>
   );
@@ -650,10 +1313,17 @@ function App() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-bounce-in">
             <div className="flex items-center justify-between p-4 border-b border-neutral-100 flex-shrink-0">
-              <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary-500" />
-                添加食材到 {mealTypeNames[activeMealType]}
-              </h3>
+              <div className="flex items-center gap-3">
+                <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-primary-500" />
+                  添加食材到 {mealTypeNames[activeMealType]}
+                </h3>
+                {currentItems.length > 0 && (
+                  <span className="px-2.5 py-0.5 bg-primary-100 text-primary-700 rounded-full text-xs font-medium">
+                    已添加 {currentItems.length} 种
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => setShowAddFoodModal(false)}
                 className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
@@ -695,13 +1365,123 @@ function App() {
             <div className="p-4 border-t border-neutral-100 flex-shrink-0">
               <button
                 onClick={() => setShowAddFoodModal(false)}
-                className="w-full py-2.5 rounded-xl text-sm font-medium text-neutral-600
-                  bg-neutral-100 hover:bg-neutral-200 transition-colors"
+                className={`
+                  w-full py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  ${currentItems.length > 0
+                    ? 'bg-gradient-primary text-white shadow-sm hover:shadow-md'
+                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                  }
+                `}
               >
-                完成添加
+                {currentItems.length > 0 
+                  ? `✓ 完成添加 (${currentItems.length} 种)` 
+                  : '完成添加'
+                }
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {showSaveTemplateModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md animate-bounce-in">
+            <div className="flex items-center justify-between p-4 border-b border-neutral-100">
+              <h3 className="font-semibold text-neutral-800 text-lg flex items-center gap-2">
+                <Save className="w-5 h-5 text-primary-500" />
+                保存为模板
+              </h3>
+              <button
+                onClick={() => setShowSaveTemplateModal(false)}
+                className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-neutral-500" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                  模板名称
+                </label>
+                <input
+                  type="text"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  placeholder="例如：减脂早餐、健身午餐"
+                  className="w-full px-3 py-2.5 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                  备注 (可选)
+                </label>
+                <textarea
+                  value={templateNote}
+                  onChange={(e) => setTemplateNote(e.target.value)}
+                  placeholder="记录这个模板的特点..."
+                  rows={3}
+                  className="w-full px-3 py-2.5 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 resize-none"
+                />
+              </div>
+
+              <div className="p-3 bg-neutral-50 rounded-xl">
+                <p className="text-xs font-medium text-neutral-600 mb-2">当前餐包含 {currentItems.length} 种食材：</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {currentItems.slice(0, 5).map((item, index) => (
+                    <span
+                      key={index}
+                      className="inline-flex items-center px-2 py-0.5 bg-white text-neutral-600 rounded-full text-xs border border-neutral-200"
+                    >
+                      {item.foodItem.name} × {item.quantity}
+                    </span>
+                  ))}
+                  {currentItems.length > 5 && (
+                    <span className="inline-flex items-center px-2 py-0.5 bg-white text-neutral-500 rounded-full text-xs border border-neutral-200">
+                      +{currentItems.length - 5} 种
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-neutral-100 flex items-center gap-3">
+              <button
+                onClick={() => setShowSaveTemplateModal(false)}
+                className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-neutral-100 text-neutral-600 hover:bg-neutral-200 transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSaveTemplate}
+                disabled={!templateName.trim() || currentItems.length === 0}
+                className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-colors
+                  ${templateName.trim() && currentItems.length > 0
+                    ? 'bg-gradient-primary text-white shadow-sm hover:shadow-md'
+                    : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
+                  }`}
+              >
+                保存模板
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`
+          fixed top-20 left-1/2 -translate-x-1/2 z-50
+          px-6 py-3 rounded-xl shadow-lg flex items-center gap-3
+          animate-bounce-in
+          ${toast.type === 'success' ? 'bg-green-500 text-white' : ''}
+          ${toast.type === 'error' ? 'bg-red-500 text-white' : ''}
+          ${toast.type === 'info' ? 'bg-blue-500 text-white' : ''}
+        `}>
+          {toast.type === 'success' && <span className="text-lg">✓</span>}
+          {toast.type === 'error' && <span className="text-lg">✕</span>}
+          {toast.type === 'info' && <span className="text-lg">ℹ</span>}
+          <span className="text-sm font-medium">{toast.message}</span>
         </div>
       )}
     </div>

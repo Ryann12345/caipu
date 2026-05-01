@@ -114,6 +114,8 @@ export const defaultUserProfile: UserProfile = {
   weight: 70,
   activityLevel: 'moderate',
   goal: 'maintain',
+  allergies: [],
+  dislikes: [],
 };
 
 export const activityLevelDescriptions: Record<UserProfile['activityLevel'], { label: string; description: string }> = {

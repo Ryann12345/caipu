@@ -1,7 +1,6 @@
 import { FoodItem } from '@/types';
 
 export const foods: FoodItem[] = [
-  // 蔬菜类
   {
     id: 'food-1',
     name: '西兰花',
@@ -14,7 +13,7 @@ export const foods: FoodItem[] = [
     carbs: 7,
     fiber: 2.6,
     sodium: 41,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20broccoli%20florets%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20green%20broccoli%20florets%20on%20white%20background%20food%20photography%20professional&image_size=square_hd',
     tags: ['低卡', '高纤维', '十字花科']
   },
   {
@@ -29,7 +28,7 @@ export const foods: FoodItem[] = [
     carbs: 3.6,
     fiber: 2.2,
     sodium: 79,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20spinach%20leaves%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20baby%20spinach%20leaves%20green%20leafy%20vegetable%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['低卡', '高铁', '绿叶菜']
   },
   {
@@ -44,7 +43,7 @@ export const foods: FoodItem[] = [
     carbs: 3.9,
     fiber: 1.2,
     sodium: 5,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=ripe%20red%20tomatoes%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20red%20tomatoes%20ripe%20juicy%20on%20white%20background%20food%20photography%20professional&image_size=square_hd',
     tags: ['低卡', '番茄红素', '抗氧化']
   },
   {
@@ -59,7 +58,7 @@ export const foods: FoodItem[] = [
     carbs: 9.6,
     fiber: 2.8,
     sodium: 69,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20orange%20carrots%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20orange%20carrots%20whole%20and%20sliced%20on%20white%20background%20food%20photography%20healthy%20vegetable&image_size=square_hd',
     tags: ['胡萝卜素', '护眼', '根茎类']
   },
   {
@@ -74,7 +73,7 @@ export const foods: FoodItem[] = [
     carbs: 3.6,
     fiber: 0.5,
     sodium: 2,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20green%20cucumbers%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20green%20cucumber%20sliced%20cool%20refreshing%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['极低卡', '补水', '凉拌菜']
   },
   {
@@ -89,11 +88,10 @@ export const foods: FoodItem[] = [
     carbs: 2.1,
     fiber: 1.1,
     sodium: 28,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20green%20lettuce%20leaves%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20crisp%20lettuce%20romaine%20green%20leaves%20salad%20ingredient%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['极低卡', '沙拉', '绿叶菜']
   },
 
-  // 水果类
   {
     id: 'food-7',
     name: '苹果',
@@ -106,7 +104,7 @@ export const foods: FoodItem[] = [
     carbs: 14,
     fiber: 2.4,
     sodium: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=red%20apple%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20red%20apple%20with%20water%20droplets%20ripe%20juicy%20fruit%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['果胶', '膳食纤维', '低GI']
   },
   {
@@ -121,7 +119,7 @@ export const foods: FoodItem[] = [
     carbs: 23,
     fiber: 2.6,
     sodium: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=yellow%20bananas%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20yellow%20banana%20bunch%20ripe%20sweet%20tropical%20fruit%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['钾', '快速能量', '运动补给']
   },
   {
@@ -136,7 +134,7 @@ export const foods: FoodItem[] = [
     carbs: 12,
     fiber: 2.2,
     sodium: 0,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20orange%20whole%20and%20sliced%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20orange%20citrus%20fruit%20sliced%20juicy%20vitamin%20c%20rich%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['维生素C', '类黄酮', '柑橘']
   },
   {
@@ -151,11 +149,10 @@ export const foods: FoodItem[] = [
     carbs: 14,
     fiber: 2.4,
     sodium: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20blueberries%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20blueberries%20dark%20purple%20berries%20antioxidant%20rich%20on%20white%20background%20food%20photography%20professional&image_size=square_hd',
     tags: ['花青素', '抗氧化', '护眼']
   },
 
-  // 蛋白质类
   {
     id: 'food-11',
     name: '鸡胸肉',
@@ -168,7 +165,7 @@ export const foods: FoodItem[] = [
     carbs: 0,
     fiber: 0,
     sodium: 74,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=raw%20chicken%20breast%20fillets%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=raw%20chicken%20breast%20fillet%20fresh%20lean%20white%20meat%20high%20protein%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['高蛋白', '低脂肪', '减脂首选']
   },
   {
@@ -183,7 +180,7 @@ export const foods: FoodItem[] = [
     carbs: 0.6,
     fiber: 0,
     sodium: 62,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=whole%20and%20cracked%20chicken%20eggs%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20brown%20eggs%20whole%20and%20cracked%20with%20yolk%20visible%20on%20white%20background%20food%20photography%20protein%20source&image_size=square_hd',
     tags: ['完全蛋白', '胆碱', '早餐首选']
   },
   {
@@ -198,7 +195,7 @@ export const foods: FoodItem[] = [
     carbs: 0,
     fiber: 0,
     sodium: 59,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20salmon%20fillet%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20salmon%20fillet%20raw%20orange%20pink%20fish%20omega%203%20rich%20on%20white%20background%20food%20photography%20professional&image_size=square_hd',
     tags: ['Omega-3', '优质蛋白', '深海鱼']
   },
   {
@@ -213,7 +210,7 @@ export const foods: FoodItem[] = [
     carbs: 0,
     fiber: 0,
     sodium: 72,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=lean%20beef%20steak%20raw%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20lean%20beef%20steak%20raw%20red%20meat%20high%20protein%20iron%20rich%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['铁', '锌', '高蛋白']
   },
   {
@@ -228,7 +225,7 @@ export const foods: FoodItem[] = [
     carbs: 1.9,
     fiber: 0.3,
     sodium: 7,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20white%20tofu%20blocks%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20tofu%20cubes%20white%20soybean%20curd%20plant%20protein%20source%20on%20white%20background%20food%20photography%20asian%20cuisine&image_size=square_hd',
     tags: ['植物蛋白', '大豆异黄酮', '低卡']
   },
   {
@@ -243,11 +240,10 @@ export const foods: FoodItem[] = [
     carbs: 0.2,
     fiber: 0,
     sodium: 148,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20peeled%20shrimp%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20peeled%20shrimp%20prawns%20pink%20seafood%20high%20protein%20low%20fat%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['高蛋白', '极低脂', '海鲜']
   },
 
-  // 谷物类
   {
     id: 'food-17',
     name: '糙米饭',
@@ -260,7 +256,7 @@ export const foods: FoodItem[] = [
     carbs: 23,
     fiber: 1.8,
     sodium: 5,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cooked%20brown%20rice%20bowl%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cooked%20brown%20rice%20whole%20grain%20healthy%20carbohydrate%20fiber%20rich%20on%20white%20background%20food%20photography%20bowl&image_size=square_hd',
     tags: ['全谷物', '低GI', '膳食纤维']
   },
   {
@@ -275,7 +271,7 @@ export const foods: FoodItem[] = [
     carbs: 28,
     fiber: 0.4,
     sodium: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cooked%20white%20rice%20bowl%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cooked%20white%20rice%20steamed%20fluffy%20staple%20food%20asian%20cuisine%20on%20white%20background%20food%20photography%20bowl&image_size=square_hd',
     tags: ['精制谷物', '快速能量', '主食']
   },
   {
@@ -290,7 +286,7 @@ export const foods: FoodItem[] = [
     carbs: 66,
     fiber: 11,
     sodium: 2,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=rolled%20oats%20in%20bowl%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=dry%20rolled%20oats%20oatmeal%20whole%20grain%20breakfast%20cereal%20high%20fiber%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['β-葡聚糖', '降胆固醇', '早餐']
   },
   {
@@ -305,11 +301,10 @@ export const foods: FoodItem[] = [
     carbs: 41,
     fiber: 7,
     sodium: 524,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=whole%20grain%20bread%20slices%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=whole%20grain%20bread%20slices%20brown%20wheat%20healthy%20fiber%20rich%20on%20white%20background%20food%20photography%20bakery&image_size=square_hd',
     tags: ['全谷物', '膳食纤维', '早餐']
   },
 
-  // 乳制品
   {
     id: 'food-21',
     name: '脱脂牛奶',
@@ -322,7 +317,7 @@ export const foods: FoodItem[] = [
     carbs: 5,
     fiber: 0,
     sodium: 44,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=glass%20of%20skim%20milk%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=skim%20milk%20glass%20of%20white%20milk%20low%20fat%20dairy%20calcium%20rich%20on%20white%20background%20food%20photography%20beverage&image_size=square_hd',
     tags: ['高钙', '低脂', '蛋白质']
   },
   {
@@ -337,7 +332,7 @@ export const foods: FoodItem[] = [
     carbs: 6,
     fiber: 0,
     sodium: 36,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=greek%20yogurt%20in%20bowl%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=Greek%20yogurt%20thick%20creamy%20white%20high%20protein%20dairy%20probiotic%20in%20glass%20bowl%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['高蛋白', '益生菌', '低卡']
   },
   {
@@ -352,11 +347,10 @@ export const foods: FoodItem[] = [
     carbs: 0.4,
     fiber: 0,
     sodium: 174,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=sliced%20yellow%20cheese%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=yellow%20cheddar%20cheese%20slice%20and%20block%20dairy%20product%20calcium%20rich%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['高钙', '蛋白质', '高脂']
   },
 
-  // 坚果类
   {
     id: 'food-24',
     name: '杏仁',
@@ -369,7 +363,7 @@ export const foods: FoodItem[] = [
     carbs: 6,
     fiber: 3.5,
     sodium: 0,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=whole%20almonds%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=whole%20almonds%20nuts%20brown%20healthy%20snack%20vitamin%20e%20rich%20on%20white%20background%20food%20photography%20close%20up&image_size=square_hd',
     tags: ['维生素E', '不饱和脂肪酸', '健康零食']
   },
   {
@@ -384,7 +378,7 @@ export const foods: FoodItem[] = [
     carbs: 4,
     fiber: 2,
     sodium: 0,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=shelled%20walnuts%20on%20white%20background%20food%20photography&image_size=square',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=walnuts%20whole%20and%20cracked%20brown%20nuts%20omega%203%20rich%20brain%20food%20on%20white%20background%20food%20photography&image_size=square_hd',
     tags: ['Omega-3', '抗氧化', '补脑']
   }
 ];
