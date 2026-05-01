@@ -6,6 +6,7 @@ interface GradientImageProps {
   name?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  image?: string;
 }
 
 const categoryGradients: Record<FoodCategory, {
@@ -86,8 +87,85 @@ export const GradientImage: React.FC<GradientImageProps> = ({
   name,
   size = 'xl',
   className = '',
+  image,
 }) => {
   const config = categoryGradients[category];
+  
+  if (image && image.length > 0) {
+    if (size === 'xl') {
+      return (
+        <div className={`
+          relative w-full aspect-square overflow-hidden
+          ${className}
+        `}>
+          <img
+            src={image}
+            alt={name || ''}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              if (target.parentElement) {
+                target.parentElement.querySelector('.fallback-placeholder')?.classList.remove('hidden');
+              }
+            }}
+          />
+          <div className="fallback-placeholder hidden absolute inset-0">
+            <div className={`
+              w-full h-full bg-gradient-to-br ${config.gradient}
+              flex items-center justify-center
+            `}>
+              <div className="absolute inset-0 opacity-30">
+                <div className="absolute top-4 left-4 w-20 h-20 rounded-full bg-white/20 blur-xl" />
+                <div className="absolute bottom-4 right-4 w-24 h-24 rounded-full bg-white/10 blur-xl" />
+              </div>
+              <div className="relative z-10 text-center px-4">
+                <div className="text-5xl mb-2">{config.icon}</div>
+              </div>
+            </div>
+          </div>
+          {name && (
+            <div className="absolute bottom-2 left-2 right-2">
+              <div className={`
+                text-white font-semibold text-xs
+                bg-black/40 backdrop-blur-sm
+                px-2 py-1 rounded
+                inline-block truncate
+              `}>
+                {name}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className={`
+        ${sizeClasses[size]} rounded-lg overflow-hidden
+        flex-shrink-0
+        ${className}
+      `}>
+        <img
+          src={image}
+          alt={name || ''}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.style.display = 'none';
+            if (target.parentElement) {
+              target.parentElement.querySelector('.fallback-placeholder')?.classList.remove('hidden');
+            }
+          }}
+        />
+        <div className={`fallback-placeholder hidden ${sizeClasses[size]} rounded-lg overflow-hidden bg-gradient-to-br ${config.gradient} flex items-center justify-center`}>
+          <span className={size === 'sm' ? 'text-lg' : size === 'md' ? 'text-xl' : 'text-2xl'}>
+            {config.icon}
+          </span>
+        </div>
+      </div>
+    );
+  }
   
   if (size === 'xl') {
     return (
