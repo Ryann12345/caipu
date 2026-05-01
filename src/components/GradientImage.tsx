@@ -217,14 +217,63 @@ interface MenuGradientImageProps {
   index?: number;
   name?: string;
   className?: string;
+  image?: string;
 }
 
 export const MenuGradientImage: React.FC<MenuGradientImageProps> = ({
   index = 0,
   name,
   className = '',
+  image,
 }) => {
   const config = menuGradients[index % menuGradients.length];
+
+  if (image && image.length > 0) {
+    return (
+      <div className={`
+        relative w-full h-40 overflow-hidden
+        ${className}
+      `}>
+        <img
+          src={image}
+          alt={name || ''}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.style.display = 'none';
+            if (target.parentElement) {
+              target.parentElement.querySelector('.fallback-placeholder')?.classList.remove('hidden');
+            }
+          }}
+        />
+        <div className="fallback-placeholder hidden absolute inset-0">
+          <div className={`
+            w-full h-full bg-gradient-to-br ${config.gradient}
+            flex items-center justify-center
+          `}>
+            <div className="absolute inset-0 opacity-40">
+              <div className="absolute -top-4 -left-4 w-32 h-32 rounded-full bg-white/20 blur-xl" />
+              <div className="absolute -bottom-4 -right-4 w-40 h-40 rounded-full bg-white/10 blur-xl" />
+              <div className="absolute top-1/3 right-1/4 w-24 h-24 rounded-full bg-white/15 blur-lg" />
+            </div>
+            <div className="relative z-10 text-center px-6">
+              <div className="text-6xl mb-3">{config.icon}</div>
+            </div>
+          </div>
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        {name && (
+          <div className="absolute bottom-3 left-3 right-3">
+            <div className={`
+              text-white font-bold text-lg
+            `}>
+              {name}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`

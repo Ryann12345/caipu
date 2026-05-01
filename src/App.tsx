@@ -157,7 +157,13 @@ function App() {
       const saved = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
       if (saved) {
         try {
-          return JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          return {
+            ...defaultUserProfile,
+            ...parsed,
+            allergies: parsed.allergies || [],
+            dislikes: parsed.dislikes || [],
+          };
         } catch (e) {
           console.error('Failed to parse saved user profile', e);
         }
@@ -232,6 +238,14 @@ function App() {
   const [templateName, setTemplateName] = useState('');
   const [templateNote, setTemplateNote] = useState('');
 
+  const [newAllergy, setNewAllergy] = useState('');
+  const [newDislike, setNewDislike] = useState('');
+
+  const [toast, setToast] = useState<{
+    message: string;
+    type: 'success' | 'error' | 'info';
+  } | null>(null);
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.MEALS, JSON.stringify(meals));
   }, [meals]);
@@ -259,6 +273,19 @@ function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_MEAL_TYPE, activeMealType);
   }, [activeMealType]);
+
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => {
+        setToast(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, type });
+  }, []);
 
   const effectiveGoals = useMemo((): NutritionGoals => {
     if (customGoals.enabled) {
@@ -474,39 +501,60 @@ function App() {
   }, []);
 
   const handleAddAllergy = useCallback((allergy: string) => {
-    if (allergy.trim() && !userProfile.allergies.includes(allergy.trim())) {
-      setUserProfile(prev => ({
-        ...prev,
-        allergies: [...prev.allergies, allergy.trim()]
-      }));
+    const trimmed = allergy.trim();
+    if (!trimmed) {
+      showToast('请输入食材名称', 'error');
+      return;
     }
-  }, [userProfile.allergies]);
+    if (userProfile.allergies.includes(trimmed)) {
+      showToast('该食材已在过敏列表中', 'info');
+      return;
+    }
+    setUserProfile(prev => ({
+      ...prev,
+      allergies: [...prev.allergies, trimmed]
+    }));
+    showToast(`已添加 "${trimmed}" 到过敏列表`, 'success');
+  }, [userProfile.allergies, showToast]);
 
   const handleRemoveAllergy = useCallback((allergy: string) => {
     setUserProfile(prev => ({
       ...prev,
       allergies: prev.allergies.filter(a => a !== allergy)
     }));
-  }, []);
+    showToast(`已移除 "${allergy}"`, 'success');
+  }, [showToast]);
 
   const handleAddDislike = useCallback((dislike: string) => {
-    if (dislike.trim() && !userProfile.dislikes.includes(dislike.trim())) {
-      setUserProfile(prev => ({
-        ...prev,
-        dislikes: [...prev.dislikes, dislike.trim()]
-      }));
+    const trimmed = dislike.trim();
+    if (!trimmed) {
+      showToast('请输入食材名称', 'error');
+      return;
     }
-  }, [userProfile.dislikes]);
+    if (userProfile.dislikes.includes(trimmed)) {
+      showToast('该食材已在忌口列表中', 'info');
+      return;
+    }
+    setUserProfile(prev => ({
+      ...prev,
+      dislikes: [...prev.dislikes, trimmed]
+    }));
+    showToast(`已添加 "${trimmed}" 到忌口列表`, 'success');
+  }, [userProfile.dislikes, showToast]);
 
   const handleRemoveDislike = useCallback((dislike: string) => {
     setUserProfile(prev => ({
       ...prev,
       dislikes: prev.dislikes.filter(d => d !== dislike)
     }));
-  }, []);
+    showToast(`已移除 "${dislike}"`, 'success');
+  }, [showToast]);
 
   const handleSaveTemplate = useCallback(() => {
-    if (!templateName.trim() || currentItems.length === 0) return;
+    if (!templateName.trim() || currentItems.length === 0) {
+      showToast('请输入模板名称并确保餐中有食材', 'error');
+      return;
+    }
     
     const savedMeal: SavedMeal = {
       id: `saved-${Date.now()}`,
@@ -521,7 +569,8 @@ function App() {
     setShowSaveTemplateModal(false);
     setTemplateName('');
     setTemplateNote('');
-  }, [templateName, currentItems, activeMealType, templateNote]);
+    showToast('模板保存成功！', 'success');
+  }, [templateName, currentItems, activeMealType, templateNote, showToast]);
 
   const handleSaveToHistory = useCallback(() => {
     const today = new Date().toISOString().split('T')[0];
@@ -532,11 +581,13 @@ function App() {
       if (existingIndex >= 0) {
         const newRecords = [...prev];
         newRecords[existingIndex] = record;
+        showToast('今日记录已更新！', 'success');
         return newRecords;
       }
+      showToast('记录保存成功！', 'success');
       return [record, ...prev];
     });
-  }, [meals, effectiveGoals]);
+  }, [meals, effectiveGoals, showToast]);
 
   const handleSelectRecord = useCallback((record: DailyRecord) => {
     setSelectedRecord(record);
@@ -553,12 +604,12 @@ function App() {
   const renderPlannerTab = () => (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl p-5 shadow-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 className="text-lg font-semibold text-neutral-800 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary-500" />
             今日餐盘
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {currentItems.length > 0 && (
               <button
                 onClick={() => {
@@ -566,7 +617,7 @@ function App() {
                   setShowSaveTemplateModal(true);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary-50 text-secondary-600
-                  rounded-lg text-sm font-medium hover:bg-secondary-100 transition-colors"
+                  rounded-lg text-sm font-medium hover:bg-secondary-100 transition-colors whitespace-nowrap"
               >
                 <Save className="w-4 h-4" />
                 保存为模板
@@ -575,7 +626,7 @@ function App() {
             <button
               onClick={handleSaveToHistory}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary-600
-                rounded-lg text-sm font-medium hover:bg-primary-100 transition-colors"
+                rounded-lg text-sm font-medium hover:bg-primary-100 transition-colors whitespace-nowrap"
             >
               <Save className="w-4 h-4" />
               保存记录
@@ -583,7 +634,7 @@ function App() {
             <button
               onClick={() => setActiveTab('report')}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600
-                rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
+                rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               生成报告
@@ -591,7 +642,7 @@ function App() {
           </div>
         </div>
 
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+        <div className="grid grid-cols-3 gap-3 mb-4">
           {mealTypes.map((type) => {
             const meal = meals.find(m => m.type === type);
             const itemCount = meal?.items.length || 0;
@@ -602,7 +653,7 @@ function App() {
                 key={type}
                 onClick={() => setActiveMealType(type)}
                 className={`
-                  flex-1 min-w-0 p-3 rounded-xl transition-all duration-200
+                  p-3 rounded-xl transition-all duration-200 text-left
                   ${activeMealType === type
                     ? 'bg-primary-500 text-white shadow-md ring-2 ring-primary-300'
                     : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
@@ -610,7 +661,7 @@ function App() {
                 `}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-medium text-sm">
+                  <span className="font-medium text-sm truncate">
                     {type === 'breakfast' && '🌅'}
                     {type === 'lunch' && '☀️'}
                     {type === 'dinner' && '🌙'}
@@ -618,15 +669,15 @@ function App() {
                   </span>
                   {itemCount > 0 && (
                     <span className={`
-                      px-1.5 py-0.5 rounded-full text-xs font-medium
+                      px-1.5 py-0.5 rounded-full text-xs font-medium flex-shrink-0
                       ${activeMealType === type ? 'bg-white/20 text-white' : 'bg-primary-100 text-primary-700'}
                     `}>
-                      {itemCount} 种
+                      {itemCount}
                     </span>
                   )}
                 </div>
                 {itemCount > 0 && (
-                  <p className={`text-xs ${activeMealType === type ? 'text-white/80' : 'text-neutral-400'}`}>
+                  <p className={`text-xs truncate ${activeMealType === type ? 'text-white/80' : 'text-neutral-400'}`}>
                     {Math.round(mealNutrition.calories)} kcal
                   </p>
                 )}
@@ -917,9 +968,6 @@ function App() {
       )}
     </div>
   );
-
-  const [newAllergy, setNewAllergy] = useState('');
-  const [newDislike, setNewDislike] = useState('');
 
   const renderProfileTab = () => (
     <div className="space-y-6">
@@ -1412,6 +1460,22 @@ function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`
+          fixed top-20 left-1/2 -translate-x-1/2 z-50
+          px-6 py-3 rounded-xl shadow-lg flex items-center gap-3
+          animate-bounce-in
+          ${toast.type === 'success' ? 'bg-green-500 text-white' : ''}
+          ${toast.type === 'error' ? 'bg-red-500 text-white' : ''}
+          ${toast.type === 'info' ? 'bg-blue-500 text-white' : ''}
+        `}>
+          {toast.type === 'success' && <span className="text-lg">✓</span>}
+          {toast.type === 'error' && <span className="text-lg">✕</span>}
+          {toast.type === 'info' && <span className="text-lg">ℹ</span>}
+          <span className="text-sm font-medium">{toast.message}</span>
         </div>
       )}
     </div>

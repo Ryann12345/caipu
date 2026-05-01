@@ -31,11 +31,11 @@ export const RecommendedMenuCard: React.FC<RecommendedMenuCardProps> = ({
       ${isSelected ? 'ring-2 ring-primary-500' : ''}
     `}>
       <div className="relative h-40">
-        <MenuGradientImage index={menuIndex} name={menu.name} />
+        <MenuGradientImage index={menuIndex} name={menu.name} image={menu.image} />
         
         <div className="absolute bottom-3 left-3 right-3 z-10">
           <div className="flex items-center justify-between">
-            <h3 className="text-white font-semibold text-lg">{menu.name}</h3>
+            {!menu.image && <h3 className="text-white font-semibold text-lg">{menu.name}</h3>}
             {isSelected && (
               <div className="p-1.5 bg-primary-500 rounded-full shadow-md">
                 <Check className="w-4 h-4 text-white" />
