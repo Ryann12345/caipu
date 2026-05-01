@@ -304,7 +304,7 @@ function App() {
 
   const currentMeal = useMemo(() => 
     meals.find(m => m.type === activeMealType), 
-    [meals]
+    [meals, activeMealType]
   );
 
   const currentItems = currentMeal?.items || [];
@@ -506,16 +506,19 @@ function App() {
       showToast('请输入食材名称', 'error');
       return;
     }
-    if (userProfile.allergies.includes(trimmed)) {
-      showToast('该食材已在过敏列表中', 'info');
-      return;
-    }
-    setUserProfile(prev => ({
-      ...prev,
-      allergies: [...prev.allergies, trimmed]
-    }));
-    showToast(`已添加 "${trimmed}" 到过敏列表`, 'success');
-  }, [userProfile.allergies, showToast]);
+    
+    setUserProfile(prev => {
+      if (prev.allergies.includes(trimmed)) {
+        showToast('该食材已在过敏列表中', 'info');
+        return prev;
+      }
+      showToast(`已添加 "${trimmed}" 到过敏列表`, 'success');
+      return {
+        ...prev,
+        allergies: [...prev.allergies, trimmed]
+      };
+    });
+  }, [showToast]);
 
   const handleRemoveAllergy = useCallback((allergy: string) => {
     setUserProfile(prev => ({
@@ -531,16 +534,19 @@ function App() {
       showToast('请输入食材名称', 'error');
       return;
     }
-    if (userProfile.dislikes.includes(trimmed)) {
-      showToast('该食材已在忌口列表中', 'info');
-      return;
-    }
-    setUserProfile(prev => ({
-      ...prev,
-      dislikes: [...prev.dislikes, trimmed]
-    }));
-    showToast(`已添加 "${trimmed}" 到忌口列表`, 'success');
-  }, [userProfile.dislikes, showToast]);
+    
+    setUserProfile(prev => {
+      if (prev.dislikes.includes(trimmed)) {
+        showToast('该食材已在忌口列表中', 'info');
+        return prev;
+      }
+      showToast(`已添加 "${trimmed}" 到忌口列表`, 'success');
+      return {
+        ...prev,
+        dislikes: [...prev.dislikes, trimmed]
+      };
+    });
+  }, [showToast]);
 
   const handleRemoveDislike = useCallback((dislike: string) => {
     setUserProfile(prev => ({

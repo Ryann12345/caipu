@@ -68,3 +68,15 @@ body {
     -webkit-text-fill-color: transparent;
   }
 }
+
+/* Fix input box dark theme issue */
+@layer base {
+  input, textarea, select {
+    @apply bg-white text-neutral-800 border-neutral-200;
+    color-scheme: light;
+  }
+  
+  input:focus, textarea:focus, select:focus {
+    @apply outline-none;
+  }
+}
